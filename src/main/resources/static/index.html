@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoleAI - Secure Premium Vault</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --accent: #38bdf8;
+            --admin-accent: #f43f5e;
+            --emerald: #10b981;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; }
+        .flash-sale-ticker { background: linear-gradient(90deg, #b91c1c, #ef4444, #b91c1c); color: white; text-align: center; padding: 12px; font-weight: bold; font-size: 0.95rem; letter-spacing: 1px; }
+        #authScreen { display: flex; justify-content: center; align-items: center; min-height: 80vh; padding: 20px; }
+        .login-card { background: var(--card-bg); padding: 40px; border-radius: 16px; width: 100%; max-width: 400px; border: 1px solid #334155; text-align: center; }
+        #appScreen, #adminScreen { display: none; padding: 40px 20px; }
+        
+        .profile-bar { max-width: 1200px; margin: 0 auto 30px auto; background: var(--card-bg); border: 1px solid #334155; padding: 20px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .avatar { width: 50px; height: 50px; background: var(--accent); border-radius: 50%; color: #0f172a; font-weight: bold; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
+        .logout-btn { background: #334155; color: var(--text); border: 1px solid #475569; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .logout-btn:hover { background: #475569; }
+        
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; max-width: 1200px; margin: 0 auto 30px auto; }
+        .metric-card { background: #151f32; border: 1px solid #334155; border-left: 5px solid var(--admin-accent); padding: 20px; border-radius: 10px; text-align: left; }
+        .metric-value { font-size: 2rem; font-weight: bold; color: var(--text); margin-top: 5px; }
+
+        /* Stock Manager Section Styles */
+        .stock-manager-panel { max-width: 1200px; margin: 0 auto 30px auto; background: var(--card-bg); border: 1px solid #334155; padding: 25px; border-radius: 12px; border-top: 4px solid var(--emerald); }
+        .inline-form { display: flex; flex-wrap: wrap; gap: 15px; align-items: flex-end; }
+        .inline-form .form-group { margin-bottom: 0; flex: 1; min-width: 180px; }
+        .inline-form select, .inline-form input { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: var(--text); box-sizing: border-box; }
+        .admin-action-btn { background: var(--emerald); color: #0f172a; border: none; padding: 11px 20px; font-weight: bold; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+        .admin-action-btn:hover { background: #0d9488; }
+
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; max-width: 1200px; margin: 0 auto; }
+        .card { background: var(--card-bg); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid #334155; position: relative; }
+        .img-container { background: #151f32; height: 200px; display: flex; align-items: center; justify-content: center; position: relative; }
+        .img-container img { width: 100%; height: 100%; object-fit: cover; }
+        .badge { position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; }
+        .badge.instock { background: #10b981; }
+        .badge.outstock { background: #ef4444; }
+        .info { padding: 20px; flex-grow: 1; display: flex; flex-direction: column; }
+        .price { font-size: 1.3rem; color: var(--accent); font-weight: bold; margin-bottom: 15px; }
+        .view-btn { background: transparent; color: var(--text); border: 1px solid #475569; padding: 10px; font-size: 0.9rem; font-weight: 600; border-radius: 6px; cursor: pointer; }
+        .view-btn:hover { background: #334155; }
+        
+        .history-section { max-width: 1200px; margin: 40px auto 0 auto; background: #151f32; border-radius: 12px; padding: 25px; border: 1px solid #334155; }
+        .order-row { background: var(--card-bg); padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--accent); }
+        .admin-row { border-left: 4px solid var(--admin-accent); }
+        
+        .delete-btn { background: #e11d48; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: bold; }
+        .delete-btn:hover { background: #be123c; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(5px); justify-content: center; align-items: center; z-index: 100; }
+        .modal-content { background: var(--card-bg); padding: 30px; border-radius: 16px; width: 90%; max-width: 450px; border: 1px solid #475569; position: relative; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div class="flash-sale-ticker" id="globalTicker">
+        <span>AUTHENTICATED SECURE GATEWAY DROP ACTIVE</span>
+    </div>
+
+    <div id="authScreen">
+        <div class="login-card">
+            <h2 style="margin-top: 0; color: var(--accent);">SoleAI Gateway</h2>
+            <p style="color: #94a3b8; margin-bottom: 25px;">Enter admin@soleai.com to unlock Admin Channel</p>
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>User Identity / Proper Name</label>
+                    <input type="text" id="loginName" required placeholder="e.g. Ansh Singh">
+                </div>
+                <div class="form-group">
+                    <label>Account Identity (Email)</label>
+                    <input type="email" id="loginEmail" required placeholder="admin@soleai.com or user@gmail.com">
+                </div>
+                <div class="form-group">
+                    <label>Security Key (Password)</label>
+                    <input type="password" id="loginPass" required value="123456">
+                </div>
+                <button type="submit" class="buy-submit-btn" style="margin-top: 15px;">Unlock Verified Session</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="appScreen">
+        <div class="profile-bar">
+            <div class="user-info">
+                <div class="avatar" id="userAvatar">U</div>
+                <div class="user-meta-text">
+                    <div style="font-weight: bold; font-size: 1.2rem;" id="profileName">User Name</div>
+                    <div style="font-size: 0.85rem; color: #38bdf8;" id="profileEmail">user@account.com</div>
+                </div>
+            </div>
+            <button class="logout-btn" onclick="handleLogout()">Secure Exit</button>
+        </div>
+        <div class="products-grid" id="grid"></div>
+        <div class="history-section">
+            <h3 style="margin-top: 0; color: var(--accent);">Your Relational Purchase Logs</h3>
+            <div id="historyLogs"></div>
+        </div>
+    </div>
+
+    <div id="adminScreen">
+        <div class="profile-bar" style="border-color: var(--admin-accent);">
+            <div class="user-info">
+                <div class="avatar" style="background: var(--admin-accent);" id="adminAvatar">A</div>
+                <div class="user-meta-text">
+                    <div style="font-weight: bold; font-size: 1.2rem; color: var(--admin-accent);">Central Admin Operations Command</div>
+                    <div style="font-size: 0.85rem; color: #94a3b8;">Root System Master Authentication Node</div>
+                </div>
+            </div>
+            <button class="logout-btn" style="border-color: var(--admin-accent);" onclick="handleLogout()">Exit Command Deck</button>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div style="color: #94a3b8; font-size: 0.85rem; font-weight: 600;">TOTAL PROCESSED GROSS REVENUE</div>
+                <div class="metric-value" id="metricRevenue">₹0</div>
+            </div>
+            <div class="metric-card">
+                <div style="color: #94a3b8; font-size: 0.85rem; font-weight: 600;">TOTAL ORDER WRITE OPERATIONS</div>
+                <div class="metric-value" id="metricOrders">0 Rows</div>
+            </div>
+            <div class="metric-card">
+                <div style="color: #94a3b8; font-size: 0.85rem; font-weight: 600;">UNIQUE REGISTERED SHOPPERS</div>
+                <div class="metric-value" id="metricShoppers">0 Nodes</div>
+            </div>
+        </div>
+
+        <div class="stock-manager-panel">
+            <h3 style="margin-top: 0; color: var(--emerald); margin-bottom: 15px;">Real-Time System Inventory Control</h3>
+            <form class="inline-form" onsubmit="handleStockMutation(event)">
+                <div class="form-group">
+                    <label style="color:#a1a1aa; font-size:0.8rem; display:block; margin-bottom:4px;">Select Product Target</label>
+                    <select id="stockShoeId" required>
+                        <option value="1">Nike Air Force 1 '07 Metallic</option>
+                        <option value="2">Adidas Samba OG Classic</option>
+                        <option value="3">Nike Downshifter 12</option>
+                        <option value="4">Air Jordan 1 Retro High</option>
+                        <option value="5">Adidas Ultraboost Light</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label style="color:#a1a1aa; font-size:0.8rem; display:block; margin-bottom:4px;">Mutation Mode</label>
+                    <select id="stockActionType" required>
+                        <option value="ADD">Restock (Add To Current)</option>
+                        <option value="SET">Overwrite (Set Exact Stock)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label style="color:#a1a1aa; font-size:0.8rem; display:block; margin-bottom:4px;">Stock Capacity Amount</label>
+                    <input type="number" id="stockAmount" min="0" required placeholder="e.g. 25">
+                </div>
+                <button type="submit" class="admin-action-btn">Commit Stock Mutation</button>
+            </form>
+        </div>
+
+        <div class="history-section" style="border-color: var(--admin-accent);">
+            <h3 style="margin-top: 0; color: var(--admin-accent);">Master SQL Row Modification Terminal (H2 Memory Buffer)</h3>
+            <div id="adminMasterLogs"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="orderModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h2 id="modal-title">Sneaker Details</h2>
+            <div id="modal-img-container" style="margin: 15px 0;"></div>
+            <p id="modal-price" class="price"></p>
+            <p id="modal-stock-status" style="font-weight: bold;"></p>
+            <hr style="border-color: #334155; margin: 20px 0;">
+            <form id="checkoutForm" onsubmit="processOrder(event)">
+                <div class="form-group">
+                    <label>Customer Name</label>
+                    <input type="text" id="custNameDisplay" readonly style="background: #334155; color: #cbd5e1;">
+                </div>
+                <div class="form-group">
+                    <label>Confirm Identity Email</label>
+                    <input type="text" id="custEmail" readonly style="background: #334155; color: #94a3b8;">
+                </div>
+                <div class="form-group">
+                    <label>Mobile Contact Number</label>
+                    <input type="tel" id="custPhone" pattern="[0-9]{10}" required placeholder="10-digit mobile number">
+                </div>
+                <button type="submit" class="buy-submit-btn" id="submitBtn">Authenticate & Drop Checkout</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const backendBaseUrl = 'http://localhost:8080/api/practical';
+        let currentSelectedShoeId = null;
+        let targetSneakers = [];
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const name = document.getElementById('loginName').value;
+            const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+            
+            sessionStorage.setItem('activeUserName', name);
+            sessionStorage.setItem('activeUser', email);
+            checkAuthState();
+        }
+
+        function handleLogout() {
+            sessionStorage.clear();
+            checkAuthState();
+        }
+
+        async function checkAuthState() {
+            const userEmail = sessionStorage.getItem('activeUser');
+            const userName = sessionStorage.getItem('activeUserName');
+            
+            if (userEmail && userName) {
+                document.getElementById('authScreen').style.display = 'none';
+                
+                // Fetch latest stock mappings from server
+                try {
+                    const res = await fetch(`${backendBaseUrl}/sneaker`);
+                    targetSneakers = await res.json();
+                } catch(err) { console.error(err); }
+
+                if (userEmail === 'admin@soleai.com') {
+                    document.getElementById('appScreen').style.display = 'none';
+                    document.getElementById('adminScreen').style.display = 'block';
+                    document.getElementById('globalTicker').style.background = 'linear-gradient(90deg, #9f1239, #f43f5e, #9f1239)';
+                    document.getElementById('globalTicker').innerText = 'ROOT ADMIN DATA ACCESS MANIFEST SECURED';
+                    initAdminDeck();
+                } else {
+                    document.getElementById('appScreen').style.display = 'block';
+                    document.getElementById('adminScreen').style.display = 'none';
+                    document.getElementById('globalTicker').style.background = 'linear-gradient(90deg, #b91c1c, #ef4444, #b91c1c)';
+                    document.getElementById('globalTicker').innerText = 'AUTHENTICATED SECURE GATEWAY DROP ACTIVE';
+                    
+                    document.getElementById('profileName').innerText = userName;
+                    document.getElementById('profileEmail').innerText = userEmail;
+                    document.getElementById('userAvatar').innerText = userName.charAt(0).toUpperCase();
+                    renderGrid();
+                    fetchClientLogs();
+                }
+            } else {
+                document.getElementById('authScreen').style.display = 'flex';
+                document.getElementById('appScreen').style.display = 'none';
+                document.getElementById('adminScreen').style.display = 'none';
+            }
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('grid'); grid.innerHTML = '';
+            targetSneakers.forEach(shoe => {
+                const badge = shoe.stock > 0 ? `<span class="badge instock">In Stock (${shoe.stock})</span>` : `<span class="badge outstock">Out of Stock</span>`;
+                grid.innerHTML += `<div class="card"><div class="img-container"><img src="${shoe.imgSource}" alt="${shoe.name}"></div><div class="info"><h3>${shoe.name}</h3>${badge}<div class="price" style="margin-top:10px;">₹${Number(shoe.price).toLocaleString('en-IN')}</div><button class="view-btn" onclick="openModal(${shoe.id})">View & Order</button></div></div>`;
+            });
+        }
+
+        function openModal(id) {
+            const shoe = targetSneakers.find(s => s.id === id); currentSelectedShoeId = id;
+            document.getElementById('modal-title').innerText = shoe.name;
+            document.getElementById('modal-price').innerText = `₹${Number(shoe.price).toLocaleString('en-IN')}`;
+            document.getElementById('modal-img-container').innerHTML = `<img src="${shoe.imgSource}" style="width:65%; height:160px; object-fit:cover; border-radius:8px;">`;
+            
+            document.getElementById('custNameDisplay').value = sessionStorage.getItem('activeUserName');
+            document.getElementById('custEmail').value = sessionStorage.getItem('activeUser');
+            
+            const statusText = document.getElementById('modal-stock-status'); const submitBtn = document.getElementById('submitBtn');
+            if(shoe.stock > 0) {
+                statusText.innerText = `Available stock matrix capacity: ${shoe.stock}`; statusText.style.color = '#10b981'; submitBtn.disabled = false;
+            } else {
+                statusText.innerText = "Sold Out!"; statusText.style.color = '#ef4444'; submitBtn.disabled = true;
+            }
+            document.getElementById('orderModal').style.display = 'flex';
+        }
+
+        function closeModal() { 
+            document.getElementById('orderModal').style.display = 'none'; 
+            document.getElementById('checkoutForm').reset(); 
+        }
+
+        async function processOrder(e) {
+            e.preventDefault();
+            const userEmail = sessionStorage.getItem('activeUser');
+            const userName = sessionStorage.getItem('activeUserName');
+
+            const payload = { customerName: userName, userEmail: userEmail, shoeName: currentSelectedShoeId, phone: document.getElementById('custPhone').value };
+
+            try {
+                const response = await fetch(`${backendBaseUrl}/buy`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (response.ok) {
+                    closeModal();
+                    checkAuthState(); 
+                }
+            } catch (error) { console.error(error); closeModal(); }
+        }
+
+        async function fetchClientLogs() {
+            try {
+                const response = await fetch(`${backendBaseUrl}/orders`);
+                const orders = await response.json();
+                const container = document.getElementById('historyLogs');
+                container.innerHTML = '';
+                
+                orders.forEach(order => {
+                    container.innerHTML += `<div class="order-row"><div><strong>${order.customerName} ordered ${order.shoeName}</strong><br><small>${order.timestamp}</small></div><span style="color:#10b981; font-weight:bold;">₹${Number(order.price).toLocaleString('en-IN')}</span></div>`;
+                });
+                if(orders.length === 0) container.innerHTML = '<p style="color:#64748b;">No active records found.</p>';
+            } catch (err) { console.error(err); }
+        }
+
+        async function initAdminDeck() {
+            fetchAdminMetrics();
+            fetchAdminMasterLogs();
+        }
+
+        async function fetchAdminMetrics() {
+            try {
+                const res = await fetch(`${backendBaseUrl}/admin/metrics`);
+                const metrics = await res.json();
+                
+                document.getElementById('metricRevenue').innerText = `₹${Number(metrics.totalRevenue).toLocaleString('en-IN')}`;
+                document.getElementById('metricOrders').innerText = `${metrics.totalOrders} Rows`;
+                document.getElementById('metricShoppers').innerText = `${metrics.uniqueShoppers} Nodes`;
+            } catch (err) { console.error(err); }
+        }
+
+        async function fetchAdminMasterLogs() {
+            try {
+                const response = await fetch(`${backendBaseUrl}/orders`);
+                const orders = await response.json();
+                const container = document.getElementById('adminMasterLogs');
+                container.innerHTML = '';
+                
+                orders.forEach(order => {
+                    container.innerHTML += `
+                        <div class="order-row admin-row">
+                            <div style="text-align:left;">
+                                <strong style="color: var(--admin-accent);">ID: ${order.id} | Customer: ${order.customerName}</strong>
+                                <div style="font-size:0.85rem; color:#94a3b8; margin-top:2px;">Email: ${order.userEmail} | Contact: ${order.customerPhone}</div>
+                                <div style="font-size:0.8rem; color:#cbd5e1; margin-top:3px;">Product: ${order.shoeName}</div>
+                                <div style="font-size:0.7rem; color:#64748b; margin-top:2px;">SQL Timestamp: ${order.timestamp}</div>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:20px;">
+                                <span style="color:#10b981; font-weight:bold; font-size:1.1rem;">₹${Number(order.price).toLocaleString('en-IN')}</span>
+                                <button class="delete-btn" onclick="executeRowPurge(${order.id})">Purge Row</button>
+                            </div>
+                        </div>`;
+                });
+                if(orders.length === 0) container.innerHTML = '<p style="color:#64748b;">Master database table is completely empty.</p>';
+            } catch (err) { console.error(err); }
+        }
+
+        async function executeRowPurge(id) {
+            if(confirm(`Are you sure you want to execute an absolute SQL delete query on Order ID ${id}?`)) {
+                try {
+                    const response = await fetch(`${backendBaseUrl}/admin/clear/${id}`, { method: 'DELETE' });
+                    if(response.ok) initAdminDeck();
+                } catch(err) { console.error(err); }
+            }
+        }
+
+        // 🌟 NEW SCRIPT: TRANSMIT STOCK MODIFICATION PAYLOAD VECTORS TO BACKEND MUTATORS
+        async function handleStockMutation(e) {
+            e.preventDefault();
+            const payload = {
+                shoeId: document.getElementById('stockShoeId').value,
+                actionType: document.getElementById('stockActionType').value,
+                stockAmount: document.getElementById('stockAmount').value
+            };
+
+            try {
+                const response = await fetch(`${backendBaseUrl}/admin/update-stock`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if(response.ok) {
+                    targetSneakers = await response.json();
+                    alert("System Inventory Matrix Updated Successfully!");
+                    document.getElementById('stockAmount').value = '';
+                    initAdminDeck();
+                }
+            } catch(err) { console.error(err); }
+        }
+
+        window.onload = checkAuthState;
+    </script>
+</body>
+</html>
